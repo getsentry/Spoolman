@@ -1,10 +1,12 @@
 """Main entrypoint to the server."""
 
 import logging
+import os
 import subprocess
 import sys
 from logging.handlers import TimedRotatingFileHandler
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import sentry_sdk
 import uvicorn
@@ -14,18 +16,40 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 from prometheus_client import generate_latest
 from scheduler.asyncio.scheduler import Scheduler
+from sentry_sdk.integrations.logging import LoggingIntegration
 
 from spoolman import env, externaldb, security, update_check
 from spoolman.api.v1.router import app as v1_app
 from spoolman.client import SinglePageApplication, render_config_js
 from spoolman.database import database
+from spoolman.exceptions import ItemNotFoundError
 from spoolman.prometheus.metrics import registry
+
+if TYPE_CHECKING:
+    from sentry_sdk.types import Event, Hint
+
+
+def _drop_not_found(event: "Event", hint: "Hint") -> "Event | None":
+    """Don't report lookups of items that don't exist. The API answers them with a 404."""
+    exc_info = hint.get("exc_info")
+    if exc_info and isinstance(exc_info[1], ItemNotFoundError):
+        return None
+    return event
+
 
 # Report errors to Sentry.
 sentry_sdk.init(
     dsn="https://e9a4b7c1d2f34861a90b2c3d4e5f6071@o1428573.ingest.us.sentry.io/4508234917680044",
+    environment=os.getenv("SPOOLMAN_ENVIRONMENT", "production"),
+    release=f"spoolman@{env.get_version()}",
     send_default_pii=True,
+    before_send=_drop_not_found,
+    integrations=[
+        # Warnings from our loggers are issues too, not only breadcrumbs.
+        LoggingIntegration(level=logging.INFO, event_level=logging.WARNING),
+    ],
 )
+sentry_sdk.set_tag("service", "spoolman")
 
 # Define a console logger
 console_handler = logging.StreamHandler()
