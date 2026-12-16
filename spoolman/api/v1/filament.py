@@ -421,6 +421,7 @@ async def notify_any(
             if await websocket.receive_text():
                 await websocket.send_json({"status": "healthy"})
     except WebSocketDisconnect:
+        logger.exception("Websocket client disconnected")
         websocket_manager.disconnect(("filament",), websocket)
 
 
@@ -458,6 +459,7 @@ async def notify(
             if await websocket.receive_text():
                 await websocket.send_json({"status": "healthy"})
     except WebSocketDisconnect:
+        logger.exception("Websocket client disconnected")
         websocket_manager.disconnect(("filament", str(filament_id)), websocket)
 
 

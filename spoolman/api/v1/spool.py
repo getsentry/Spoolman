@@ -439,6 +439,7 @@ async def notify_any(
             if await websocket.receive_text():
                 await websocket.send_json({"status": "healthy"})
     except WebSocketDisconnect:
+        logger.exception("Websocket client disconnected")
         websocket_manager.disconnect(("spool",), websocket)
 
 
@@ -750,6 +751,7 @@ async def notify(
             if await websocket.receive_text():
                 await websocket.send_json({"status": "healthy"})
     except WebSocketDisconnect:
+        logger.exception("Websocket client disconnected")
         websocket_manager.disconnect(("spool", str(spool_id)), websocket)
 
 
