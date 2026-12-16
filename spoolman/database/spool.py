@@ -1187,8 +1187,8 @@ async def use_length(db: AsyncSession, spool_id: int, length: float) -> models.S
     # Calculate and use weight
     weight = weight_from_length(
         length=length,
-        diameter=filament_info[0],
-        density=filament_info[1],
+        diameter=filament_info["diameter"],
+        density=filament_info["density"],
     )
     await use_weight_safe(db, spool_id, weight)
 
