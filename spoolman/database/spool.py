@@ -11,7 +11,7 @@ import sqlalchemy
 from sqlalchemy import ColumnElement, case, func
 from sqlalchemy.exc import NoResultFound
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import contains_eager, joinedload
+from sqlalchemy.orm import joinedload
 from sqlalchemy.sql.functions import coalesce
 
 from spoolman.api.v1.models import (
@@ -184,7 +184,7 @@ async def find(  # noqa: C901
         first_used=first_used,
         last_used=last_used,
         registered=registered,
-    ).options(contains_eager(models.Spool.filament).contains_eager(models.Filament.vendor))
+    )
 
     total_count = None
 
@@ -250,6 +250,12 @@ async def find(  # noqa: C901
     result = list(rows.unique().scalars().all())
     if total_count is None:
         total_count = len(result)
+
+    # The joins above are only there to filter and sort. Load each spool's filament and
+    # vendor from their own tables, so a filter on a joined column can't change them.
+    for item in result:
+        filament_item = await item.awaitable_attrs.filament
+        await filament_item.awaitable_attrs.vendor
 
     return result, total_count
 
@@ -361,8 +367,7 @@ def _apply_spool_filters(
         #
         # An inner join rather than a subquery, so the list query and the count query stay
         # in sync automatically: they share this builder. `uid` is unique, so at most one
-        # tag row can match and the join cannot multiply result rows -- which is why the
-        # contains_eager chain for filament/vendor is unaffected.
+        # tag row can match and the join cannot multiply result rows.
         #
         # The join condition also does the filtering: a tag that points at something other
         # than a spool has a null `spool_id`, which matches no spool, so such a UID finds
