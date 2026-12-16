@@ -225,7 +225,11 @@ def search_filaments(query: str, limit: int, offset: int = 0) -> tuple[list[Exte
     return matches[offset : offset + limit], len(matches)
 
 
-async def _sync() -> None:
+async def sync() -> tuple[int, int]:
+    """Download the filaments and materials from the external database into the local cache.
+
+    Returns the number of filaments and materials synced.
+    """
     logger.info("Syncing external DB.")
 
     url = get_external_db_url()
@@ -241,6 +245,7 @@ async def _sync() -> None:
         len(filaments.root),
         len(materials.root),
     )
+    return len(filaments.root), len(materials.root)
 
 
 def schedule_tasks(scheduler: Scheduler) -> None:
@@ -257,10 +262,10 @@ def schedule_tasks(scheduler: Scheduler) -> None:
     logger.info("Scheduling external DB sync.")
 
     # Run once on startup
-    scheduler.once(datetime.timedelta(seconds=0), _sync)  # type: ignore[arg-type]
+    scheduler.once(datetime.timedelta(seconds=0), sync)  # type: ignore[arg-type]
 
     sync_interval = get_external_db_sync_interval()
     if sync_interval > 0:
-        scheduler.cyclic(datetime.timedelta(seconds=sync_interval), _sync)  # type: ignore[arg-type]
+        scheduler.cyclic(datetime.timedelta(seconds=sync_interval), sync)  # type: ignore[arg-type]
     else:
         logger.info("Sync interval is 0, skipping periodic sync of external db.")

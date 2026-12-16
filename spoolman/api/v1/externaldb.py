@@ -3,15 +3,18 @@
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
 
 from spoolman.externaldb import (
     ExternalFilament,
     ExternalMaterial,
+    get_external_db_url,
     get_filaments_file,
     get_materials_file,
     search_filaments,
+    sync,
 )
 
 router = APIRouter(
@@ -76,3 +79,24 @@ async def search_external_filaments(
 async def materials() -> FileResponse:
     """Get all external materials."""
     return FileResponse(path=get_materials_file(), media_type="application/json")
+
+
+class SyncResult(BaseModel):
+    filaments: int = Field(description="Number of filaments synced from the external database.", examples=[6512])
+    materials: int = Field(description="Number of materials synced from the external database.", examples=[48])
+
+
+@router.post(
+    "/sync",
+    name="Sync the external database",
+    description=(
+        "Download the latest filaments and materials from the external database now, "
+        "instead of waiting for the next scheduled sync."
+    ),
+)
+async def sync_now() -> SyncResult:
+    """Sync the external database now."""
+    if len(get_external_db_url().strip()) == 0:
+        raise HTTPException(status_code=400, detail="No external database is configured. Set EXTERNAL_DB_URL.")
+    filaments, materials = await sync()
+    return SyncResult(filaments=filaments, materials=materials)
