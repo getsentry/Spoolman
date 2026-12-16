@@ -36,8 +36,8 @@ app = FastAPI(
 
 
 @app.exception_handler(ItemNotFoundError)
-async def itemnotfounderror_exception_handler(_request: Request, exc: ItemNotFoundError) -> Response:
-    logger.debug(exc)
+async def itemnotfounderror_exception_handler(request: Request, exc: ItemNotFoundError) -> Response:
+    logger.error("%s %s: %s", request.method, request.url.path, exc, exc_info=exc)
     return JSONResponse(
         status_code=404,
         content={"message": exc.args[0]},
