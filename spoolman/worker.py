@@ -7,6 +7,7 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 
+import sentry_sdk
 from celery import Celery
 from celery.schedules import crontab
 from sqlalchemy import text
@@ -15,6 +16,12 @@ from spoolman import env, externaldb, update_check
 from spoolman.database import database
 
 logger = logging.getLogger(__name__)
+
+# Report the jobs' errors to Sentry, as the API does.
+sentry_sdk.init(
+    dsn="https://e9a4b7c1d2f34861a90b2c3d4e5f6071@o1428573.ingest.us.sentry.io/4508234917680044",
+    send_default_pii=True,
+)
 
 app = Celery("spoolman", broker=env.get_celery_broker_url())
 app.conf.timezone = "UTC"

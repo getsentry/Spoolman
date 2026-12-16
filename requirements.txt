@@ -45,6 +45,7 @@ pydantic-core==2.50.0
 pymysql==1.2.3
 python-dateutil==2.9.0.post0
 redis==8.1.0
+sentry-sdk==2.78.0
 setuptools==83.0.0
 six==1.17.0
 sqlalchemy==2.0.54
@@ -55,6 +56,7 @@ typing-extensions==4.16.0
 typing-inspection==0.4.4
 tzdata==2026.6 ; sys_platform == 'win32'
 tzlocal==5.4.5
+urllib3==2.8.1
 uvicorn==0.54.0
 uvloop==0.23.0 ; platform_machine != 'armv7l' and platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
 vine==5.1.0
